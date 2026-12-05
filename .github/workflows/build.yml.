@@ -1,1 +1,38 @@
+name: Build Torn Client
 
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Minecraft Fabric Mod
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.14'
+
+      - name: Build Torn
+        working-directory: ./Torn
+        run: gradle build
+
+      - name: Upload Torn JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Torn-Client
+          path: Torn/build/libs/*.jar
+          if-no-files-found: error
