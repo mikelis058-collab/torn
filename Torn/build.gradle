@@ -1,39 +1,37 @@
-plugins {
-    id 'net.fabricmc.fabric-loom-remap' version '1.14-SNAPSHOT'
-}
+name: Build Minecraft Fabric Mod
 
-version = project.mod_version
-group = project.maven_group
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-base {
-    archivesName = project.archives_base_name
-}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Torn
 
-repositories {
-    mavenCentral()
-}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-}
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
 
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand 'version': project.version
-    }
-}
+      - name: Grant execute permission to gradlew
+        run: chmod +x gradlew
 
-tasks.withType(JavaCompile).configureEach {
-    options.release = 21
-    options.encoding = 'UTF-8'
-}
+      - name: Build mod
+        run: ./gradlew build
 
-java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
-}
+      - name: Upload built JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: torn-mod-jar
+          path: Torn/build/libs/*.jar
+          if-no-files-found: ignore
